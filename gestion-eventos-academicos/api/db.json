@@ -1,0 +1,44 @@
+{
+  "eventos": [
+    {
+      "id": "1",
+      "titulo": "Congreso Internacional de Ingeniería de Sistemas",
+      "tipo": "Conferencia",
+      "fecha": "2026-12-20",
+      "lugar": "Auditorio Principal",
+      "ponente": "Dr. Carlos Mendoza",
+      "capacidad": 100
+    },
+    {
+      "id": "2",
+      "titulo": "Taller Práctico de React y APIs REST",
+      "tipo": "Taller",
+      "fecha": "2026-12-22",
+      "lugar": "Laboratorio 402",
+      "ponente": "Ing. Christian Vega",
+      "capacidad": 35
+    }
+  ],
+  "participantes": [
+    {
+      "id": "1",
+      "nombre": "Diego Zegarra",
+      "correo": "diego.zegarra@continental.edu.pe",
+      "rol": "Estudiante"
+    },
+    {
+      "id": "2",
+      "nombre": "Miriam Torres",
+      "correo": "miriam.torres@continental.edu.pe",
+      "rol": "Docente"
+    }
+  ],
+  "inscripciones": [
+    {
+      "id": "1",
+      "eventoId": "1",
+      "participanteId": "1",
+      "fechaInscripcion": "2026-12-13"
+    }
+  ]
+}
