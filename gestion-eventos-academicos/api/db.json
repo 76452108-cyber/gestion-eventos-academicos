@@ -1,15 +1,6 @@
 {
   "eventos": [
     {
-      "titulo": "Congreso Internacional de Ingeniería de Sistemas",
-      "tipo": "Seminario",
-      "fecha": "2026-12-18",
-      "lugar": "Auditorio Principal",
-      "ponente": "Dr. Carlos Mendoza",
-      "capacidad": 10,
-      "id": "1"
-    },
-    {
       "titulo": "Taller Práctico de React y APIs REST",
       "tipo": "Taller",
       "fecha": "2026-12-22",
@@ -17,6 +8,15 @@
       "ponente": "Ing. Christian Vega",
       "capacidad": 35,
       "id": "2"
+    },
+    {
+      "titulo": "Congreso Internacional de Ingeniería de Sistemas",
+      "tipo": "Conferencia",
+      "fecha": "2026-12-18",
+      "lugar": "Auditorio Principal",
+      "ponente": "Dr. Carlos Mendoza",
+      "capacidad": 1,
+      "id": "Ghh7eaoz5oI"
     }
   ],
   "participantes": [
@@ -41,7 +41,7 @@
   ],
   "inscripciones": [
     {
-      "eventoId": "1",
+      "eventoId": null,
       "participanteId": "1",
       "fechaInscripcion": "2026-12-14",
       "id": "1WGEirkvX5M"
@@ -51,6 +51,18 @@
       "participanteId": "1",
       "fechaInscripcion": "2026-12-14",
       "id": "yGoZDDAyTqo"
+    },
+    {
+      "eventoId": "2",
+      "participanteId": "gMxK6dMOyNQ",
+      "fechaInscripcion": "2026-12-14",
+      "id": "RIO_jW0qf8I"
+    },
+    {
+      "eventoId": "Ghh7eaoz5oI",
+      "participanteId": "1",
+      "fechaInscripcion": "2026-12-14",
+      "id": "BeDnsKdwajw"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"
