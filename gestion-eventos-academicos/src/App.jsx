@@ -1,122 +1,196 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import { eventService } from './services/eventService';
+import { participantService } from './services/participantService';
+import Navbar from './components/Navbar';
+import { AlertToast, Loader } from './components/FeedbackUI';
+import EventForm from './components/EventForm';
+import EventList from './components/EventList';
+import ParticipantManager from './components/ParticipantManager';
+import EnrollmentModal from './components/EnrollmentModal';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [activeTab, setActiveTab] = useState('eventos');
+  const [eventos, setEventos] = useState([]);
+  const [participantes, setParticipantes] = useState([]);
+  const [inscripciones, setInscripciones] = useState([]);
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [editingEvent, setEditingEvent] = useState(null);
+  const [modalState, setModalState] = useState({ isOpen: false, mode: 'view', evento: null });
+
+  const [loading, setLoading] = useState(true);
+  const [alert, setAlert] = useState(null);
+
+  const showAlert = (type, message) => {
+    setAlert({ type, message });
+    setTimeout(() => setAlert(null), 4000);
+  };
+
+  const loadAllData = async () => {
+    try {
+      setLoading(true);
+      const [evData, partData, insData] = await Promise.all([
+        eventService.getAll(),
+        participantService.getAllParticipants(),
+        participantService.getEnrollments(),
+      ]);
+      setEventos(evData);
+      setParticipantes(partData);
+      setInscripciones(insData);
+    } catch (error) {
+      showAlert('error', error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAllData();
+  }, []);
+
+  const handleSaveEvent = async (formData) => {
+    try {
+      if (editingEvent) {
+        const updated = await eventService.update(editingEvent.id, {
+          ...formData,
+          id: editingEvent.id,
+        });
+        setEventos((prev) => prev.map((ev) => (ev.id === updated.id ? updated : ev)));
+        setEditingEvent(null);
+        showAlert('success', 'Evento actualizado correctamente.');
+      } else {
+        const created = await eventService.create(formData);
+        setEventos((prev) => [...prev, created]);
+        showAlert('success', 'Evento académico registrado.');
+      }
+      return true;
+    } catch (error) {
+      showAlert('error', error.message);
+      return false;
+    }
+  };
+
+  const handleDeleteEvent = async (id) => {
+    try {
+      await eventService.remove(id);
+      setEventos((prev) => prev.filter((ev) => ev.id !== id));
+      if (editingEvent?.id === id) setEditingEvent(null);
+      showAlert('success', 'Evento eliminado correctamente.');
+    } catch (error) {
+      showAlert('error', error.message);
+    }
+  };
+
+  const handleCreateParticipant = async (participantData) => {
+    try {
+      const created = await participantService.createParticipant(participantData);
+      setParticipantes((prev) => [...prev, created]);
+      showAlert('success', 'Participante registrado exitosamente.');
+      return true;
+    } catch (error) {
+      showAlert('error', error.message);
+      return false;
+    }
+  };
+
+  const handleEnroll = async ({ eventoId, participanteId }) => {
+    try {
+      const targetEvent = eventos.find((ev) => String(ev.id) === String(eventoId));
+      const currentCount = inscripciones.filter(
+        (i) => String(i.eventoId) === String(eventoId)
+      ).length;
+
+      if (targetEvent && currentCount >= Number(targetEvent.capacidad)) {
+        showAlert('error', 'El evento ya alcanzó su capacidad máxima de cupos.');
+        return false;
+      }
+
+      const created = await participantService.enrollParticipant({
+        eventoId,
+        participanteId,
+      });
+      setInscripciones((prev) => [...prev, created]);
+      showAlert('success', 'Inscripción registrada correctamente.');
+      return true;
+    } catch (error) {
+      showAlert('error', error.message);
+      return false;
+    }
+  };
+
+  const handleRemoveEnrollment = async (inscripcionId) => {
+    try {
+      await participantService.removeEnrollment(inscripcionId);
+      setInscripciones((prev) => prev.filter((i) => i.id !== inscripcionId));
+      showAlert('success', 'Inscripción retirada.');
+    } catch (error) {
+      showAlert('error', error.message);
+    }
+  };
+
+  const filteredEvents = eventos.filter((ev) => {
+    if (!searchTerm.trim()) return true;
+    const term = searchTerm.toLowerCase();
+    return (
+      ev.titulo.toLowerCase().includes(term) ||
+      ev.tipo.toLowerCase().includes(term) ||
+      ev.ponente.toLowerCase().includes(term) ||
+      ev.lugar.toLowerCase().includes(term)
+    );
+  });
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app-container">
+      <Navbar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        eventCount={eventos.length}
+        participantCount={participantes.length}
+      />
 
-      <div className="ticks"></div>
+      <main className="main-content">
+        <AlertToast alert={alert} onClose={() => setAlert(null)} />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        {loading ? (
+          <Loader message="Conectando con la API de eventos académicos..." />
+        ) : activeTab === 'eventos' ? (
+          <div className="eventos-layout">
+            <EventForm
+              onSubmit={handleSaveEvent}
+              editingEvent={editingEvent}
+              onCancelEdit={() => setEditingEvent(null)}
+            />
+            <EventList
+              eventos={filteredEvents}
+              inscripciones={inscripciones}
+              searchTerm={searchTerm}
+              onSearchChange={setSearchTerm}
+              onEdit={(ev) => setEditingEvent(ev)}
+              onDelete={handleDeleteEvent}
+              onOpenEnroll={(ev) => setModalState({ isOpen: true, mode: 'enroll', evento: ev })}
+              onViewEnrolled={(ev) => setModalState({ isOpen: true, mode: 'view', evento: ev })}
+            />
+          </div>
+        ) : (
+          <ParticipantManager
+            participantes={participantes}
+            eventos={eventos}
+            inscripciones={inscripciones}
+            onCreateParticipant={handleCreateParticipant}
+            onEnroll={handleEnroll}
+          />
+        )}
+      </main>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <EnrollmentModal
+        modalState={modalState}
+        participantes={participantes}
+        inscripciones={inscripciones}
+        onClose={() => setModalState({ isOpen: false, mode: 'view', evento: null })}
+        onEnroll={handleEnroll}
+        onRemoveEnrollment={handleRemoveEnrollment}
+      />
+    </div>
+  );
 }
-
-export default App
